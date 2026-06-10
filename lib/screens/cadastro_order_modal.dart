@@ -1,7 +1,5 @@
 ﻿import 'package:flutter/material.dart';
-
-import '../database/Database.dart';
-import '../model/ServiceOrder.dart';
+import '../model/service_order.dart';
 
 class CadastroOrderModal extends StatefulWidget {
   const CadastroOrderModal({super.key});
@@ -14,6 +12,7 @@ class _CadastroOrderModalState extends State<CadastroOrderModal> {
   final _formKey = GlobalKey<FormState>();
   final _clientController = TextEditingController();
   final _descController = TextEditingController();
+
   String _statusSelecionado = 'Aberta';
 
   @override
@@ -69,16 +68,15 @@ class _CadastroOrderModalState extends State<CadastroOrderModal> {
 
               TextFormField(
                 controller: _descController,
+                maxLines: 3,
                 decoration: const InputDecoration(
-                  labelText: 'Descrição do serviço',
+                  labelText: 'Descrição do Problema/Serviço',
                   border: OutlineInputBorder(),
                   prefixIcon: Icon(Icons.description),
                 ),
-                maxLines: 4,
-                minLines: 3,
                 validator: (value) {
                   if (value == null || value.trim().isEmpty) {
-                    return 'Por favor, insira a descrição.';
+                    return 'Por favor, insira uma descrição.';
                   }
                   return null;
                 },
@@ -86,17 +84,20 @@ class _CadastroOrderModalState extends State<CadastroOrderModal> {
               const SizedBox(height: 16),
 
               DropdownButtonFormField<String>(
-                value: _statusSelecionado,
+                initialValue: _statusSelecionado,
                 decoration: const InputDecoration(
-                  labelText: 'Status',
+                  labelText: 'Status Inicial',
                   border: OutlineInputBorder(),
                   prefixIcon: Icon(Icons.info_outline),
                 ),
-                items: const [
-                  DropdownMenuItem(value: 'Aberta', child: Text('Aberta')),
-                  DropdownMenuItem(value: 'Em andamento', child: Text('Em andamento')),
-                  DropdownMenuItem(value: 'Concluída', child: Text('Concluída')),
-                ],
+                items: ['Aberta', 'Em Andamento', 'Concluída']
+                    .map(
+                      (status) => DropdownMenuItem(
+                        value: status,
+                        child: Text(status),
+                      ),
+                    )
+                    .toList(),
                 onChanged: (value) {
                   if (value != null) {
                     setState(() {
@@ -105,13 +106,27 @@ class _CadastroOrderModalState extends State<CadastroOrderModal> {
                   }
                 },
               ),
-              const SizedBox(height: 22),
+              const SizedBox(height: 24),
 
-              SizedBox(
-                height: 48,
-                child: ElevatedButton(
-                  onPressed: _submitForm,
-                  child: const Text('Salvar Ordem'),
+              ElevatedButton(
+                style: ElevatedButton.styleFrom(
+                  padding: const EdgeInsets.symmetric(vertical: 16),
+                ),
+                onPressed: () {
+                  if (_formKey.currentState!.validate()) {
+                    final novaOrdem = ServiceOrder(
+                      id: 'OS-2026-${DateTime.now().millisecondsSinceEpoch.toString().substring(9)}',
+                      client: _clientController.text,
+                      status: _statusSelecionado,
+                      desc: _descController.text,
+                    );
+
+                    Navigator.pop(context, novaOrdem);
+                  }
+                },
+                child: const Text(
+                  'Salvar Ordem',
+                  style: TextStyle(fontSize: 16),
                 ),
               ),
             ],
@@ -119,21 +134,5 @@ class _CadastroOrderModalState extends State<CadastroOrderModal> {
         ),
       ),
     );
-  }
-
-  void _submitForm() {
-    if (!_formKey.currentState!.validate()) {
-      return;
-    }
-
-    final newOrder = Serviceorder(
-      id: 'OS-${DateTime.now().year}-${DateTime.now().millisecondsSinceEpoch % 1000}',
-      client: _clientController.text.trim(),
-      status: _statusSelecionado,
-      description: _descController.text.trim(),
-    );
-
-    Database().addOrder(newOrder);
-    Navigator.of(context).pop(newOrder);
   }
 }
